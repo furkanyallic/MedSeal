@@ -10,6 +10,7 @@ import org.springframework.context.annotation.Profile;
 import org.springframework.data.redis.connection.RedisConnection;
 import org.springframework.data.redis.core.StringRedisTemplate;
 import org.springframework.jdbc.core.JdbcTemplate;
+import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
@@ -39,7 +40,8 @@ public class DistributedHealthController {
     private String dlqName;
 
     @GetMapping("/distributed")
-    @Operation(summary = "Endpoint #18: Inspect live status of PostgreSQL, Redis, RabbitMQ, and DLQ depth")
+    @PreAuthorize("hasRole('ADMIN')")
+    @Operation(summary = "Endpoint #18: Inspect live status of PostgreSQL, Redis, RabbitMQ, and DLQ depth (ADMIN)")
     public Map<String, Object> inspectClusterHealth() {
         Map<String, Object> result = new LinkedHashMap<>();
         result.put("timestamp", Instant.now());
