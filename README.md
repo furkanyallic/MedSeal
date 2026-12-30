@@ -84,9 +84,11 @@ docker compose --profile sim up -d --build iot-simulator
 
 ---
 
-## 4. Esnek Ekip Çalışma Rehberi (Furkan & Türkay)
+## 4. Uygulama Planı ve Ekip Çalışma Rehberi (Furkan & Türkay)
+
+Detaylı mimari kararlar, endpoint tablosu ve 5 günlük geliştirme takvimi için repo kök dizinindeki **[`PLAN.md`](PLAN.md)** dosyasına bakabilirsiniz.
 
 Kod çakışması (merge conflict) yaşamamak için paketler birbirinden bağımsız tasarlanmıştır:
-* **Altyapı, Güvenlik, Sevkiyat, Ingestion & Kriptografik Zincir:** `config/`, `security/`, `user/`, `sla/`, `shipment/`, `telemetry/api/`, `ledger/`, `health/`
-* **Termal Anomali, MKT Analitik, Alarmlar, Raporlama, Simülatör & Birim Testler:** `analytics/`, `alert/`, `telemetry/worker/` (alarm/MKT entegrasyonu), `simulator/`, `src/test/`
+* **Furkan — Altyapı, Güvenlik, Sevkiyat, Ingestion & Kriptografik Zincir:** `config/`, `security/`, `user/`, `shipment/`, `telemetry/api/`, `ledger/`, `health/`
+* **Türkay — SLA Profilleri, Termal Anomali, MKT Analitik, Alarmlar, Raporlama, Simülatör & Testler:** `sla/`, `analytics/`, `alert/`, `telemetry/` (geçmiş sorgulama & worker alarm/MKT entegrasyonu), `simulator/`, `src/test/`
 * Sunum hakimiyeti için her iki ekip üyesi de hem **Nginx failover / Worker ölçekleme** hem de **PostgreSQL üzerinde canlı tahrifat (`UPDATE`) ve `/verify-integrity` yakalama** senaryolarını kendi bilgisayarında çalıştırabilmelidir.
