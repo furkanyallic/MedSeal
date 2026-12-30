@@ -1,0 +1,21 @@
+# Local development & demo overrides (binds management/DB ports only to localhost)
+# For pure isolated production topology, run: docker compose -f docker-compose.yml up -d
+services:
+  postgres:
+    networks:
+      - public_net
+    ports:
+      - "127.0.0.1:5432:5432"
+
+  redis:
+    networks:
+      - public_net
+    ports:
+      - "127.0.0.1:6379:6379"
+
+  rabbitmq:
+    networks:
+      - public_net
+    ports:
+      - "127.0.0.1:5672:5672"
+      - "127.0.0.1:15672:15672"

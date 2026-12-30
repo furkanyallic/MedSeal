@@ -1,0 +1,27 @@
+# Build outputs
+backend/target/
+*.class
+*.jar
+*.war
+
+# Environment secrets (keep .env.example tracked)
+.env
+
+# IDEs & Editors
+.idea/
+*.iml
+.vscode/
+.settings/
+.classpath
+.project
+
+# Python
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+
+# OS & Logs
+.DS_Store
+Thumbs.db
+*.log

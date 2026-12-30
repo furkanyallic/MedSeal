@@ -1,0 +1,209 @@
+services:
+  # =========================================================================
+  # INTERNAL DATA & MESSAGING TIER (isolated on internal_net)
+  # =========================================================================
+  postgres:
+    image: postgres:16-alpine
+    container_name: medseal-postgres
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: ${POSTGRES_DB:-medseal}
+      POSTGRES_USER: ${POSTGRES_USER:-medseal}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-medseal_dev_pass}
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    networks:
+      - internal_net
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-medseal} -d ${POSTGRES_DB:-medseal}"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+  redis:
+    image: redis:7-alpine
+    container_name: medseal-redis
+    restart: unless-stopped
+    command: ["redis-server", "--appendonly", "yes"]
+    volumes:
+      - redis_data:/data
+    networks:
+      - internal_net
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+
+  rabbitmq:
+    image: rabbitmq:3.13-management-alpine
+    container_name: medseal-rabbitmq
+    restart: unless-stopped
+    environment:
+      RABBITMQ_DEFAULT_USER: ${RABBITMQ_DEFAULT_USER:-medseal}
+      RABBITMQ_DEFAULT_PASS: ${RABBITMQ_DEFAULT_PASS:-medseal_mq_pass}
+    volumes:
+      - rabbitmq_data:/var/lib/rabbitmq
+    networks:
+      - internal_net
+    healthcheck:
+      test: ["CMD", "rabbitmq-diagnostics", "-q", "ping"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+
+  # =========================================================================
+  # STATELESS SPRING BOOT CORE REST API REPLICAS (x2 behind Nginx)
+  # =========================================================================
+  medseal-api-1:
+    build:
+      context: ./backend
+      dockerfile: Dockerfile
+    container_name: medseal-api-1
+    restart: unless-stopped
+    environment: &backend_common_env
+      SPRING_DATASOURCE_URL: jdbc:postgresql://postgres:5432/${POSTGRES_DB:-medseal}
+      SPRING_DATASOURCE_USERNAME: ${POSTGRES_USER:-medseal}
+      SPRING_DATASOURCE_PASSWORD: ${POSTGRES_PASSWORD:-medseal_dev_pass}
+      SPRING_DATA_REDIS_HOST: redis
+      SPRING_DATA_REDIS_PORT: 6379
+      SPRING_RABBITMQ_HOST: rabbitmq
+      SPRING_RABBITMQ_PORT: 5672
+      SPRING_RABBITMQ_USERNAME: ${RABBITMQ_DEFAULT_USER:-medseal}
+      SPRING_RABBITMQ_PASSWORD: ${RABBITMQ_DEFAULT_PASS:-medseal_mq_pass}
+      JWT_SECRET: ${JWT_SECRET}
+      JWT_EXPIRATION_MINUTES: ${JWT_EXPIRATION_MINUTES:-60}
+      MEDSEAL_LEDGER_KEY: ${MEDSEAL_LEDGER_KEY}
+      ADMIN_SEED_EMAIL: ${ADMIN_SEED_EMAIL:-admin@medseal.io}
+      ADMIN_SEED_PASSWORD: ${ADMIN_SEED_PASSWORD:-Admin123!}
+      SPRING_PROFILES_ACTIVE: api
+      MEDSEAL_INSTANCE_ID: medseal-api-1
+    depends_on:
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+      rabbitmq:
+        condition: service_healthy
+    networks:
+      - public_net
+      - internal_net
+    healthcheck:
+      test: ["CMD-SHELL", "wget -qO- http://localhost:8080/actuator/health || exit 1"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+      start_period: 25s
+
+  medseal-api-2:
+    build:
+      context: ./backend
+      dockerfile: Dockerfile
+    container_name: medseal-api-2
+    restart: unless-stopped
+    environment:
+      <<: *backend_common_env
+      SPRING_PROFILES_ACTIVE: api
+      MEDSEAL_INSTANCE_ID: medseal-api-2
+    depends_on:
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+      rabbitmq:
+        condition: service_healthy
+    networks:
+      - public_net
+      - internal_net
+    healthcheck:
+      test: ["CMD-SHELL", "wget -qO- http://localhost:8080/actuator/health || exit 1"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+      start_period: 25s
+
+  # =========================================================================
+  # HORIZONTALLY SCALABLE AUDIT WORKERS (scale via --scale medseal-worker=4)
+  # =========================================================================
+  medseal-worker:
+    build:
+      context: ./backend
+      dockerfile: Dockerfile
+    restart: unless-stopped
+    deploy:
+      replicas: 2
+    environment:
+      <<: *backend_common_env
+      SPRING_PROFILES_ACTIVE: worker
+      MEDSEAL_INSTANCE_ID: medseal-worker
+    depends_on:
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+      rabbitmq:
+        condition: service_healthy
+    networks:
+      - internal_net
+    healthcheck:
+      test: ["CMD-SHELL", "wget -qO- http://localhost:8080/actuator/health || exit 1"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+      start_period: 25s
+
+  # =========================================================================
+  # NGINX API GATEWAY & LOAD BALANCER (sole external entry point)
+  # =========================================================================
+  nginx:
+    image: nginx:1.27-alpine
+    container_name: medseal-gateway
+    restart: unless-stopped
+    ports:
+      - "${GATEWAY_PORT:-8080}:80"
+    volumes:
+      - ./nginx/nginx.conf:/etc/nginx/nginx.conf:ro
+    depends_on:
+      medseal-api-1:
+        condition: service_healthy
+      medseal-api-2:
+        condition: service_healthy
+    networks:
+      - public_net
+    healthcheck:
+      test: ["CMD-SHELL", "wget -qO- http://localhost/gateway-health || exit 1"]
+      interval: 10s
+      timeout: 3s
+      retries: 5
+
+  # =========================================================================
+  # HETEROGENEOUS PYTHON IOT FLEET SIMULATOR (run with --profile sim)
+  # =========================================================================
+  iot-simulator:
+    build:
+      context: ./simulator
+      dockerfile: Dockerfile
+    container_name: medseal-iot-fleet
+    profiles: ["sim"]
+    environment:
+      API_BASE_URL: http://nginx
+      FLEET_SIZE: 5
+      INTERVAL_SECONDS: 2.0
+      FAULT_TRUCK_INDEX: 5
+    depends_on:
+      nginx:
+        condition: service_healthy
+    networks:
+      - public_net
+
+networks:
+  public_net:
+    driver: bridge
+  internal_net:
+    driver: bridge
+    internal: true
+
+volumes:
+  postgres_data:
+  redis_data:
+  rabbitmq_data:

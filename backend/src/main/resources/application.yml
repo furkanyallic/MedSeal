@@ -1,0 +1,87 @@
+server:
+  port: 8080
+  forward-headers-strategy: framework
+
+spring:
+  application:
+    name: medseal-backend
+
+  datasource:
+    url: ${SPRING_DATASOURCE_URL:jdbc:postgresql://localhost:5432/medseal}
+    username: ${SPRING_DATASOURCE_USERNAME:medseal}
+    password: ${SPRING_DATASOURCE_PASSWORD:medseal_dev_pass}
+    hikari:
+      maximum-pool-size: 10
+
+  jpa:
+    hibernate:
+      ddl-auto: validate
+    open-in-view: false
+    properties:
+      hibernate:
+        jdbc:
+          time_zone: UTC
+
+  flyway:
+    enabled: true
+    baseline-on-migrate: true
+    locations: classpath:db/migration
+
+  data:
+    redis:
+      host: ${SPRING_DATA_REDIS_HOST:localhost}
+      port: ${SPRING_DATA_REDIS_PORT:6379}
+
+  rabbitmq:
+    host: ${SPRING_RABBITMQ_HOST:localhost}
+    port: ${SPRING_RABBITMQ_PORT:5672}
+    username: ${SPRING_RABBITMQ_USERNAME:medseal}
+    password: ${SPRING_RABBITMQ_PASSWORD:medseal_mq_pass}
+    listener:
+      simple:
+        prefetch: 10
+        default-requeue-rejected: false
+        retry:
+          enabled: true
+          max-attempts: 3
+          initial-interval: 1000ms
+          multiplier: 2.0
+          max-interval: 4000ms
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info
+  endpoint:
+    health:
+      show-details: when_authorized
+      probes:
+        enabled: true
+
+springdoc:
+  api-docs:
+    path: /v3/api-docs
+  swagger-ui:
+    path: /swagger-ui.html
+    operations-sorter: alpha
+    tags-sorter: alpha
+
+medseal:
+  instance-id: ${MEDSEAL_INSTANCE_ID:local-dev}
+  security:
+    jwt-secret: ${JWT_SECRET:MedSealJwtSigningSecretKeyForCeng465DistributedSystems2026!ChangeInProd}
+    jwt-expiration-minutes: ${JWT_EXPIRATION_MINUTES:60}
+    admin-seed-email: ${ADMIN_SEED_EMAIL:admin@medseal.io}
+    admin-seed-password: ${ADMIN_SEED_PASSWORD:Admin123!}
+  ledger:
+    hmac-secret: ${MEDSEAL_LEDGER_KEY:MedSealHmacSha256TamperEvidentLedgerKey2026!KeepOutsideDatabase}
+  ingestion:
+    rate-limit-per-minute: 120
+    idempotency-ttl-hours: 24
+  messaging:
+    exchange: medseal.telemetry
+    queue: telemetry.ingest
+    routing-key: ingest
+    dlx: medseal.dlx
+    dlq: telemetry.ingest.dlq
