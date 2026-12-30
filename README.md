@@ -69,9 +69,10 @@ docker compose ps
 ```
 
 ### Erişim Adresleri
-* **Swagger UI (OpenAPI 3):** http://localhost:8080/swagger-ui.html
-* **Dağıtık Küme Sağlığı (Endpoint #18):** http://localhost:8080/api/v1/health/distributed
-* **RabbitMQ Management UI (Geliştirme/Demo):** http://localhost:15672 *(Kullanıcı/Şifre: `.env` içindeki `medseal` / `medseal_mq_pass`)*
+* **Swagger UI (OpenAPI 3):** http://localhost:8088/swagger-ui.html
+* **Dağıtık Küme Sağlığı (Endpoint #18):** http://localhost:8088/api/v1/health/distributed
+* **RabbitMQ Management UI (Geliştirme/Demo):** http://localhost:15673 *(Kullanıcı/Şifre: `.env` içindeki `medseal` / `medseal_mq_pass`)*
+* **Yerel Geliştirme Portları (`localhost`):** PostgreSQL `5433`, Redis `6380`, RabbitMQ AMQP `5673` *(diğer yerel projelerle çakışmaması için kaydırılmıştır; konteynerler kendi aralarında standart iç portlarla konuşur)*.
 
 ### Yatay Ölçekleme ve Simülatör Komutları
 ```powershell

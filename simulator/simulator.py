@@ -12,7 +12,7 @@ import time
 from datetime import datetime, timezone
 import requests
 
-API_BASE_URL = os.getenv("API_BASE_URL", "http://localhost:8080")
+API_BASE_URL = os.getenv("API_BASE_URL", "http://localhost:8088")
 FLEET_SIZE = int(os.getenv("FLEET_SIZE", "5"))
 INTERVAL_SECONDS = float(os.getenv("INTERVAL_SECONDS", "2.0"))
 FAULT_TRUCK_INDEX = int(os.getenv("FAULT_TRUCK_INDEX", "5"))

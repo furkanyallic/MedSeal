@@ -7,7 +7,7 @@ spring:
     name: medseal-backend
 
   datasource:
-    url: ${SPRING_DATASOURCE_URL:jdbc:postgresql://localhost:5432/medseal}
+    url: ${SPRING_DATASOURCE_URL:jdbc:postgresql://localhost:5433/medseal}
     username: ${SPRING_DATASOURCE_USERNAME:medseal}
     password: ${SPRING_DATASOURCE_PASSWORD:medseal_dev_pass}
     hikari:
@@ -30,11 +30,11 @@ spring:
   data:
     redis:
       host: ${SPRING_DATA_REDIS_HOST:localhost}
-      port: ${SPRING_DATA_REDIS_PORT:6379}
+      port: ${SPRING_DATA_REDIS_PORT:6380}
 
   rabbitmq:
     host: ${SPRING_RABBITMQ_HOST:localhost}
-    port: ${SPRING_RABBITMQ_PORT:5672}
+    port: ${SPRING_RABBITMQ_PORT:5673}
     username: ${SPRING_RABBITMQ_USERNAME:medseal}
     password: ${SPRING_RABBITMQ_PASSWORD:medseal_mq_pass}
     listener:

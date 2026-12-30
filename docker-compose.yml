@@ -56,6 +56,7 @@ services:
   # STATELESS SPRING BOOT CORE REST API REPLICAS (x2 behind Nginx)
   # =========================================================================
   medseal-api-1:
+    image: medseal-backend:latest
     build:
       context: ./backend
       dockerfile: Dockerfile
@@ -76,6 +77,7 @@ services:
       MEDSEAL_LEDGER_KEY: ${MEDSEAL_LEDGER_KEY}
       ADMIN_SEED_EMAIL: ${ADMIN_SEED_EMAIL:-admin@medseal.io}
       ADMIN_SEED_PASSWORD: ${ADMIN_SEED_PASSWORD:-Admin123!}
+      JAVA_TOOL_OPTIONS: "-Xms64m -Xmx256m -XX:MaxMetaspaceSize=128m"
       SPRING_PROFILES_ACTIVE: api
       MEDSEAL_INSTANCE_ID: medseal-api-1
     depends_on:
@@ -96,9 +98,7 @@ services:
       start_period: 25s
 
   medseal-api-2:
-    build:
-      context: ./backend
-      dockerfile: Dockerfile
+    image: medseal-backend:latest
     container_name: medseal-api-2
     restart: unless-stopped
     environment:
@@ -126,9 +126,7 @@ services:
   # HORIZONTALLY SCALABLE AUDIT WORKERS (scale via --scale medseal-worker=4)
   # =========================================================================
   medseal-worker:
-    build:
-      context: ./backend
-      dockerfile: Dockerfile
+    image: medseal-backend:latest
     restart: unless-stopped
     deploy:
       replicas: 2
@@ -160,7 +158,7 @@ services:
     container_name: medseal-gateway
     restart: unless-stopped
     ports:
-      - "${GATEWAY_PORT:-8080}:80"
+      - "${GATEWAY_PORT:-8088}:80"
     volumes:
       - ./nginx/nginx.conf:/etc/nginx/nginx.conf:ro
     depends_on:
